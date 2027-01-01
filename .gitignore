@@ -1,0 +1,11 @@
+# 运行时数据
+data/
+*.log
+*.tmp
+
+# 依赖与系统文件
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
