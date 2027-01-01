@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>课程表</title>
+<meta name="description" content="一个简单好用的课程表，支持周次、节次与多设备备份。">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24">
+    <path d="M4 7h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="14" cy="7" r="3" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
+    <circle cx="10" cy="17" r="3" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
+  </symbol>
+</svg>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">课程表</div>
+    <div class="week-nav">
+      <button type="button" class="icon-btn" id="prevWeek" aria-label="上一周"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
+      <div class="week-box">
+        <select id="weekSelect" aria-label="选择周次"></select>
+        <svg class="ic caret" aria-hidden="true"><use href="#i-chev-d"/></svg>
+      </div>
+      <button type="button" class="icon-btn" id="nextWeek" aria-label="下一周"><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+    </div>
+    <div class="grow"></div>
+    <button type="button" class="icon-btn" id="settingsBtn" aria-label="设置"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+  </div>
+</header>
+
+<div class="banner" id="banner" hidden>
+  <p><strong>还没有课程</strong><br>点右下角 + 添加第一门课，或先载入一份示例课表看看效果。</p>
+  <button type="button" class="btn ghost" id="loadSample">载入示例课表</button>
+</div>
+
+<div class="timetable" aria-label="课程表">
+  <div class="daybar" id="daybar"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<button type="button" class="fab" id="addBtn" aria-label="添加课程"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+
+<!-- 添加 / 编辑课程 -->
+<div class="backdrop" id="courseBackdrop" hidden>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">添加课程</h2>
+      <button type="button" class="icon-btn" id="closeCourse" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <form id="courseForm" novalidate>
+      <label class="field"><span>课程名</span><input id="fName" maxlength="40" placeholder="如：高等数学" autocomplete="off"></label>
+      <div class="row2">
+        <label class="field"><span>教室</span><input id="fRoom" maxlength="40" placeholder="如：教A201" autocomplete="off"></label>
+        <label class="field"><span>老师</span><input id="fTeacher" maxlength="30" placeholder="选填" autocomplete="off"></label>
+      </div>
+      <div class="row3">
+        <label class="field"><span>星期</span><select id="fDay"></select></label>
+        <label class="field"><span>开始节次</span><select id="fStart"></select></label>
+        <label class="field"><span>连上几节</span><select id="fSpan"></select></label>
+      </div>
+      <label class="field"><span>上课周次</span><input id="fWeeks" placeholder="如 1-16 或 1-8,10-16" autocomplete="off"></label>
+      <div class="field"><span>颜色</span><div class="swatches" id="swatches"></div></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost danger" id="deleteCourse" hidden>删除</button>
+        <span class="grow"></span>
+        <button type="button" class="btn ghost" id="cancelCourse">取消</button>
+        <button type="submit" class="btn primary">保存</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<!-- 设置 -->
+<div class="backdrop" id="settingsBackdrop" hidden>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="sheet-head">
+      <h2 id="setTitle">设置</h2>
+      <button type="button" class="icon-btn" id="closeSettings" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="field"><span>手机和电脑同步</span>
+      <div class="sync-card" id="syncBox">
+        <div id="syncOff">
+          <p class="sync-desc">在电脑上创建房间，把房间号告诉手机：两台设备打开同一个链接，其中一台输入房间号加入，课表就会自动保持一致。</p>
+          <div class="sync-actions">
+            <button type="button" class="btn ghost" id="createRoomBtn">创建同步房间</button>
+            <button type="button" class="btn ghost" id="toggleJoinBtn">输入房间号</button>
+          </div>
+          <div class="join-row" id="joinRow" hidden>
+            <input id="joinCode" maxlength="12" placeholder="6 位房间号" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button type="button" class="btn primary" id="joinConfirmBtn">加入</button>
+          </div>
+        </div>
+        <div id="syncOn" hidden>
+          <div class="room-line">房间号 <b id="roomCodeLabel">------</b>
+            <button type="button" class="btn-link" id="copyRoomBtn">复制</button>
+          </div>
+          <p class="sync-desc">让另一台设备打开同一链接，进「设置」→「输入房间号」，填入上面的房间号即可。</p>
+          <p class="sync-status" id="syncStatus"></p>
+          <div class="sync-actions">
+            <button type="button" class="btn ghost" id="syncNowBtn">立即同步</button>
+            <button type="button" class="btn ghost danger" id="reuploadBtn" hidden>重新上传本机课表</button>
+            <button type="button" class="btn ghost danger" id="leaveRoomBtn">断开</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <label class="field"><span>学期总周数</span><select id="sWeeks"></select></label>
+    <label class="field"><span>每天节数</span><select id="sPeriods"></select></label>
+    <p class="hint">调整不会删除任何课程：周次超出范围的课程不会显示，节次超出范围的会压缩到最后一节。</p>
+    <div class="field"><span>外观</span>
+      <div class="segmented" id="themeSeg" role="group" aria-label="外观">
+        <button type="button" data-theme="auto">跟随系统</button>
+        <button type="button" data-theme="light">浅色</button>
+        <button type="button" data-theme="dark">深色</button>
+      </div>
+    </div>
+    <div class="sheet-actions column">
+      <button type="button" class="btn ghost" id="exportBtn">导出备份（JSON 文件）</button>
+      <button type="button" class="btn ghost" id="importBtn">导入备份</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button type="button" class="btn ghost danger" id="clearAll">清空所有课程</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
