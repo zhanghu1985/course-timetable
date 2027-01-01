@@ -37,21 +37,29 @@
   };
   const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+  // 周次解析：支持 1-16、1-8,10-16，以及单双周后缀 1-16单周 / 2-16双周（也识别 单/双/odd/even）
+  // 后缀只作用于它所在的那一段：1-8,10-16单周 = 1-8 全周 + 10-16 单周
   function parseWeeks(text, max) {
     const set = new Set();
     if (!text) return set;
-    String(text).split(/[,，、;；\s]+/).forEach(part => {
+    const raw = String(text).replace(/\s+/g, '').toLowerCase();
+    raw.split(/[,，、;；]+/).forEach(part => {
       if (!part) return;
-      const m = part.match(/^(\d{1,2})\s*[-~—－到至]\s*(\d{1,2})$/);
-      if (m) {
-        let a = +m[1], b = +m[2];
-        if (a > b) { const t = a; a = b; b = t; }
-        a = Math.max(1, a);
-        b = Math.min(max, b);
-        for (let i = a; i <= b; i++) set.add(i);
-      } else if (/^\d{1,2}$/.test(part)) {
-        const n = +part;
-        if (n >= 1 && n <= max) set.add(n);
+      const m = part.match(/^(\d{1,2})(?:[-~—－到至](\d{1,2}))?(单周?|双周?|odd|even)?$/);
+      if (!m) return;
+      let a = +m[1];
+      let b = m[2] ? +m[2] : a;
+      if (a > b) { const t = a; a = b; b = t; }
+      a = Math.max(1, a);
+      b = Math.min(max, b);
+      const suffix = m[3] || '';
+      let mode = 0; // 0 不限，1 仅单周，2 仅双周
+      if (suffix === '单' || suffix === '单周' || suffix === 'odd') mode = 1;
+      else if (suffix === '双' || suffix === '双周' || suffix === 'even') mode = 2;
+      for (let i = a; i <= b; i++) {
+        if (mode === 1 && i % 2 === 0) continue;
+        if (mode === 2 && i % 2 !== 0) continue;
+        set.add(i);
       }
     });
     return set;
@@ -349,7 +357,7 @@
     if (!name) { $('fName').focus(); toast('先写个课程名'); return; }
     const weeksRaw = $('fWeeks').value.trim() || '1-16';
     const weeks = parseWeeks(weeksRaw, state.settings.weeks);
-    if (!weeks.size) { $('fWeeks').focus(); toast('周次格式不对，试试 1-16 或 1-8,10-16'); return; }
+    if (!weeks.size) { $('fWeeks').focus(); toast('周次格式不对，试试 1-16、1-8,10-16 或 1-16单周'); return; }
     const start = +$('fStart').value;
     const span = Math.min(+$('fSpan').value || 1, state.settings.periods - start + 1);
     const data = {
